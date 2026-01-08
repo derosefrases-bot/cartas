@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Bingo Majo Pro - Corrector de Sincronización</title>
+    <title>Bingo Majo Pro - Editor Total</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <style>
         :root { --gold: #d4af37; --dark: #2c3e50; --bg: #f4f7f6; }
@@ -16,9 +16,7 @@
         .pos-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
         .preview-area { flex-grow: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #333; overflow: auto; }
         canvas { box-shadow: 0 0 30px rgba(0,0,0,0.5); background: white; max-width: 95%; max-height: 95%; }
-        .btn { border: none; padding: 12px; width: 100%; font-weight: bold; cursor: pointer; border-radius: 5px; transition: 0.3s; margin-top: 5px; }
-        .btn-sync { background: #5d6d7e; color: white; }
-        .btn-pdf { background: #27ae60; color: white; font-size: 16px; margin-top: 20px; }
+        .btn-pdf { background: #27ae60; color: white; border: none; padding: 12px; width: 100%; font-weight: bold; cursor: pointer; border-radius: 5px; font-size: 16px; margin-top: 20px; }
         #status { font-size: 12px; color: #e67e22; font-weight: bold; margin-top: 5px; text-align: center; }
     </style>
 </head>
@@ -38,38 +36,47 @@
         <input type="text" id="fontFamily" value="Arial" oninput="updatePreview()" style="margin-top:5px">
     </div>
 
-    <div class="section-title">Estilo y Celdas</div>
+    <div class="section-title">Estilo de Números</div>
     <div class="control-group">
         <div class="pos-grid">
-            <div><label>Color Núm:</label><input type="color" id="colorNum" value="#000000" oninput="updatePreview()"></div>
-            <div><label>Tamaño Núm:</label><input type="number" id="sizeNum" value="85" oninput="updatePreview()"></div>
-            <div><label>Ancho Celda:</label><input type="number" id="cellW" value="160" oninput="updatePreview()"></div>
-            <div><label>Alto Celda:</label><input type="number" id="cellH" value="160" oninput="updatePreview()"></div>
+            <div><label>Color:</label><input type="color" id="colorNum" value="#000000" oninput="updatePreview()"></div>
+            <div><label>Tamaño:</label><input type="number" id="sizeNum" value="85" oninput="updatePreview()"></div>
         </div>
     </div>
 
-    <div class="section-title">Distancia entre Cartones</div>
+    <div class="section-title">Estilo de Seriales (#001)</div>
     <div class="control-group">
-        <label>Si las cartas de abajo quedan mal, ajusta esto:</label>
         <div class="pos-grid">
-            <div><label>Separación Horizontal (X):</label><input type="number" id="gapX" value="890" oninput="updatePreview()"></div>
-            <div><label>Separación Vertical (Y):</label><input type="number" id="gapY" value="1180" oninput="updatePreview()"></div>
+            <div><label>Color Serial:</label><input type="color" id="colorSerial" value="#ffffff" oninput="updatePreview()"></div>
+            <div><label>Tamaño Serial:</label><input type="number" id="sizeSerial" value="40" oninput="updatePreview()"></div>
         </div>
     </div>
 
-    <div class="section-title">Posición Inicial (Cartón #001)</div>
+    <div class="section-title">Separación entre Cartas</div>
     <div class="control-group">
         <div class="pos-grid">
-            <div><label>X Números:</label><input type="number" id="c1X" value="44" oninput="updatePreview()"></div>
-            <div><label>Y Números:</label><input type="number" id="c1Y" value="510" oninput="updatePreview()"></div>
-            <div><label>X Serial:</label><input type="number" id="s1X" value="135" oninput="updatePreview()"></div>
-            <div><label>Y Serial:</label><input type="number" id="s1Y" value="270" oninput="updatePreview()"></div>
+            <div><label>Horizontal (X):</label><input type="number" id="gapX" value="890" oninput="updatePreview()"></div>
+            <div><label>Vertical (Y):</label><input type="number" id="gapY" value="1180" oninput="updatePreview()"></div>
+        </div>
+    </div>
+
+    <div class="section-title">Posición Cartón #001</div>
+    <div class="control-group">
+        <label>Números (Cuadrícula)</label>
+        <div class="pos-grid">
+            <div><label>X:</label><input type="number" id="c1X" value="44" oninput="updatePreview()"></div>
+            <div><label>Y:</label><input type="number" id="c1Y" value="510" oninput="updatePreview()"></div>
+        </div>
+        <label style="margin-top:10px;">Serial (Cinta Dorada)</label>
+        <div class="pos-grid">
+            <div><label>X:</label><input type="number" id="s1X" value="135" oninput="updatePreview()"></div>
+            <div><label>Y:</label><input type="number" id="s1Y" value="270" oninput="updatePreview()"></div>
         </div>
     </div>
 
     <div class="section-title">Producción</div>
     <input type="number" id="pageCount" value="1" min="1">
-    <button class="btn btn-pdf" onclick="downloadPDF()">GENERAR PDF FINAL</button>
+    <button class="btn-pdf" onclick="downloadPDF()">GENERAR PDF FINAL</button>
     <div id="status"></div>
 </div>
 
@@ -84,7 +91,7 @@
     let isImageLoaded = false;
 
     window.onload = () => {
-        const saved = localStorage.getItem('bingoSettingsV3');
+        const saved = localStorage.getItem('bingoSettingsV4');
         if (saved) {
             const data = JSON.parse(saved);
             Object.keys(data).forEach(key => {
@@ -126,10 +133,10 @@
     function getInputs() {
         return {
             font: document.getElementById('fontFamily').value,
-            colorN: document.getElementById('colorNum').value,
-            sizeN: parseInt(document.getElementById('sizeNum').value),
-            cellW: parseInt(document.getElementById('cellW').value),
-            cellH: parseInt(document.getElementById('cellH').value),
+            colorNum: document.getElementById('colorNum').value,
+            sizeNum: parseInt(document.getElementById('sizeNum').value),
+            colorSerial: document.getElementById('colorSerial').value,
+            sizeSerial: parseInt(document.getElementById('sizeSerial').value),
             gapX: parseInt(document.getElementById('gapX').value),
             gapY: parseInt(document.getElementById('gapY').value),
             c1X: parseInt(document.getElementById('c1X').value),
@@ -141,33 +148,42 @@
 
     function updatePreview() {
         if (!isImageLoaded) return;
-        localStorage.setItem('bingoSettingsV3', JSON.stringify(getInputs()));
+        localStorage.setItem('bingoSettingsV4', JSON.stringify(getInputs()));
         ctx.drawImage(baseImage, 0, 0);
         const conf = getInputs();
         
-        // Dibujamos los 4 con las nuevas separaciones
-        drawCard(ctx, conf.c1X, conf.c1Y, conf.s1X, conf.s1Y, 1, conf); // Arriba Izq
-        drawCard(ctx, conf.c1X + conf.gapX, conf.c1Y, conf.s1X + conf.gapX, conf.s1Y, 2, conf); // Arriba Der
-        drawCard(ctx, conf.c1X, conf.c1Y + conf.gapY, conf.s1X, conf.s1Y + conf.gapY, 3, conf); // Abajo Izq
-        drawCard(ctx, conf.c1X + conf.gapX, conf.c1Y + conf.gapY, conf.s1X + conf.gapX, conf.s1Y + conf.gapY, 4, conf); // Abajo Der
+        // Cartón 1
+        drawCard(ctx, conf.c1X, conf.c1Y, conf.s1X, conf.s1Y, 1, conf);
+        // Cartón 2
+        drawCard(ctx, conf.c1X + conf.gapX, conf.c1Y, conf.s1X + conf.gapX, conf.s1Y, 2, conf);
+        // Cartón 3
+        drawCard(ctx, conf.c1X, conf.c1Y + conf.gapY, conf.s1X, conf.s1Y + conf.gapY, 3, conf);
+        // Cartón 4
+        drawCard(ctx, conf.c1X + conf.gapX, conf.c1Y + conf.gapY, conf.s1X + conf.gapX, conf.s1Y + conf.gapY, 4, conf);
     }
 
     function drawCard(context, x, y, sx, sy, serial, conf) {
-        context.fillStyle = "#ffffff";
-        context.font = `bold 40px ${conf.font}`;
+        // Dibujar Serial con su propio estilo
+        context.fillStyle = conf.colorSerial;
+        context.font = `bold ${conf.sizeSerial}px ${conf.font}`;
         context.textAlign = "left";
+        context.textBaseline = "alphabetic";
         context.fillText("#" + serial.toString().padStart(3, '0'), sx, sy);
 
-        context.fillStyle = conf.colorN;
-        context.font = `bold ${conf.sizeN}px ${conf.font}`;
+        // Dibujar Números con su propio estilo
+        context.fillStyle = conf.colorNum;
+        context.font = `bold ${conf.sizeNum}px ${conf.font}`;
         context.textAlign = "center";
         context.textBaseline = "middle";
+
+        const cw = 160; // Ancho celda fijo para la cuadrícula
+        const ch = 160; // Alto celda fijo para la cuadrícula
 
         for (let c = 0; c < 5; c++) {
             for (let r = 0; r < 5; r++) {
                 if (c === 2 && r === 2) continue;
-                const posX = x + (c * conf.cellW) + (conf.cellW / 2);
-                const posY = y + (r * conf.cellH) + (conf.cellH / 2);
+                const posX = x + (c * cw) + (cw / 2);
+                const posY = y + (r * ch) + (ch / 2);
                 context.fillText(Math.floor(Math.random() * 15) + (c * 15) + 1, posX, posY);
             }
         }
@@ -191,24 +207,27 @@
             if (p > 0) pdf.addPage([baseImage.width, baseImage.height]);
             pdf.addImage(imgData, 'JPEG', 0, 0, baseImage.width, baseImage.height);
         }
-        pdf.save("Bingo_Corregido.pdf");
+        pdf.save("Bingo_Majo_Final.pdf");
     }
 
     function drawRealBingoCard(context, x, y, sx, sy, serial, conf) {
-        context.fillStyle = "#ffffff";
-        context.font = `bold 40px ${conf.font}`;
+        context.fillStyle = conf.colorSerial;
+        context.font = `bold ${conf.sizeSerial}px ${conf.font}`;
         context.textAlign = "left";
         context.fillText("#" + serial.toString().padStart(3, '0'), sx, sy);
-        context.fillStyle = conf.colorN;
-        context.font = `bold ${conf.sizeN}px ${conf.font}`;
+
+        context.fillStyle = conf.colorNum;
+        context.font = `bold ${conf.sizeNum}px ${conf.font}`;
         context.textAlign = "center";
         context.textBaseline = "middle";
+        const cw = 160;
+        const ch = 160;
         for (let c = 0; c < 5; c++) {
             let nums = Array.from({length: 15}, (_, i) => i + (c*15) + 1).sort(() => Math.random() - 0.5).slice(0, 5);
             for (let r = 0; r < 5; r++) {
                 if (c === 2 && r === 2) continue;
-                const posX = x + (c * conf.cellW) + (conf.cellW / 2);
-                const posY = y + (r * conf.cellH) + (conf.cellH / 2);
+                const posX = x + (c * cw) + (cw / 2);
+                const posY = y + (r * ch) + (ch / 2);
                 context.fillText(nums[r], posX, posY);
             }
         }
