@@ -2,191 +2,294 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Generador de Bingo Automático</title>
+    <title>Bingo Majo Pro - Editor de Fuentes</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f0f0; padding: 20px; text-align: center; }
-        .container { background: white; max-width: 600px; margin: 0 auto; padding: 30px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
-        h1 { color: #333; }
-        .input-group { margin-bottom: 20px; text-align: left; }
-        label { display: block; font-weight: bold; margin-bottom: 5px; }
-        input[type="file"], input[type="number"] { width: 100%; padding: 10px; box-sizing: border-box; }
-        button { background-color: #d4af37; color: white; border: none; padding: 15px 30px; font-size: 18px; cursor: pointer; border-radius: 5px; width: 100%; font-weight: bold; }
-        button:hover { background-color: #b89628; }
-        #status { margin-top: 20px; font-weight: bold; color: #555; }
-        /* Ocultar el canvas visualmente, lo usamos solo para procesar */
-        canvas { display: none; } 
+        :root { --gold: #d4af37; --dark: #2c3e50; --bg: #f4f7f6; }
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; display: flex; background: var(--bg); height: 100vh; overflow: hidden; }
+        
+        .sidebar { width: 380px; background: white; padding: 20px; box-shadow: 2px 0 15px rgba(0,0,0,0.1); overflow-y: auto; z-index: 10; }
+        h2 { color: var(--dark); border-bottom: 3px solid var(--gold); padding-bottom: 10px; margin-top: 0; font-size: 20px; }
+        .section-title { font-size: 13px; font-weight: bold; color: var(--gold); text-transform: uppercase; margin: 15px 0 5px 0; border-top: 1px solid #eee; pt: 10px; }
+        
+        .control-group { background: #fafafa; padding: 12px; border-radius: 8px; border: 1px solid #eaeaea; margin-bottom: 10px; }
+        label { display: block; font-size: 11px; font-weight: 700; margin-bottom: 4px; color: #666; }
+        input[type="number"], input[type="text"], input[type="file"], select { width: 100%; padding: 6px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 13px; }
+        
+        .pos-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .preview-area { flex-grow: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #333; overflow: auto; }
+        
+        canvas { box-shadow: 0 0 30px rgba(0,0,0,0.5); background: white; max-width: 95%; max-height: 95%; }
+        
+        .btn { border: none; padding: 12px; width: 100%; font-weight: bold; cursor: pointer; border-radius: 5px; transition: 0.3s; margin-top: 5px; }
+        .btn-sync { background: #5d6d7e; color: white; }
+        .btn-pdf { background: #27ae60; color: white; font-size: 16px; margin-top: 20px; }
+        .btn:hover { opacity: 0.8; }
+        
+        #status { font-size: 12px; color: #e67e22; font-weight: bold; margin-top: 5px; text-align: center; }
     </style>
 </head>
 <body>
 
-<div class="container">
-    <h1>🖨️ Generador de Bingo Majo</h1>
-    <p>Sube tu plantilla vacía y genera cientos de cartones listos para imprimir.</p>
+<div class="sidebar">
+    <h2>Configuración Bingo</h2>
     
-    <div class="input-group">
-        <label>1. Sube la Imagen Base (.jpg):</label>
-        <input type="file" id="imageInput" accept="image/jpeg, image/png">
+    <div class="control-group">
+        <label>🖼️ 1. Plantilla (Imagen)</label>
+        <input type="file" id="imageInput" accept="image/*">
     </div>
 
-    <div class="input-group">
-        <label>2. Cantidad de PAGINAS a generar:</label>
-        <small>(Recuerda: 1 Página = 4 Cartones)</small>
-        <input type="number" id="pageCount" value="1" min="1" max="100">
+    <div class="control-group">
+        <label>🔠 2. Fuente Personalizada (.ttf, .otf)</label>
+        <input type="file" id="fontInput" accept=".ttf, .otf, .woff, .woff2">
+        <label style="margin-top:8px;">Nombre de Fuente actual:</label>
+        <input type="text" id="fontFamily" value="Arial" oninput="updatePreview()">
     </div>
 
-    <div class="input-group">
-        <label>3. Número de Serial Inicial:</label>
-        <input type="number" id="startSerial" value="1">
+    <div class="section-title">Estilo Visual</div>
+    <div class="control-group">
+        <div class="pos-grid">
+            <div><label>Color Núm:</label><input type="color" id="colorNum" value="#000000" oninput="updatePreview()"></div>
+            <div><label>Color Serial:</label><input type="color" id="colorSerial" value="#ffffff" oninput="updatePreview()"></div>
+            <div><label>Tamaño Núm:</label><input type="number" id="sizeNum" value="85" oninput="updatePreview()"></div>
+            <div><label>Tamaño Serial:</label><input type="number" id="sizeSerial" value="40" oninput="updatePreview()"></div>
+        </div>
     </div>
 
-    <button onclick="generateBingo()">GENERAR Y DESCARGAR PDF</button>
+    <div class="section-title">Ajuste de Celdas</div>
+    <div class="control-group">
+        <div class="pos-grid">
+            <div><label>Ancho Celda (W):</label><input type="number" id="cellW" value="158" oninput="updatePreview()"></div>
+            <div><label>Alto Celda (H):</label><input type="number" id="cellH" value="138" oninput="updatePreview()"></div>
+        </div>
+    </div>
+
+    <div class="section-title">Posición Cartón #001</div>
+    <div class="control-group">
+        <div class="pos-grid">
+            <div><label>X Números:</label><input type="number" id="c1X" value="65" oninput="updatePreview()"></div>
+            <div><label>Y Números:</label><input type="number" id="c1Y" value="395" oninput="updatePreview()"></div>
+            <div><label>X Serial:</label><input type="number" id="s1X" value="130" oninput="updatePreview()"></div>
+            <div><label>Y Serial:</label><input type="number" id="s1Y" value="200" oninput="updatePreview()"></div>
+        </div>
+    </div>
+
+    <button class="btn btn-sync" onclick="syncPositions()">Sincronizar Cartones 2, 3 y 4</button>
+
+    <div class="section-title">Producción</div>
+    <div class="control-group">
+        <label>Cantidad de Páginas (4 cartones c/u):</label>
+        <input type="number" id="pageCount" value="1" min="1">
+    </div>
+
+    <button class="btn btn-pdf" onclick="downloadPDF()">GENERAR PDF FINAL</button>
     <div id="status"></div>
 </div>
 
-<canvas id="bingoCanvas"></canvas>
+<div class="preview-area">
+    <canvas id="mainCanvas"></canvas>
+</div>
 
 <script>
-    // --- CONFIGURACIÓN DE COORDENADAS (AJUSTAR AQUÍ SI LOS NÚMEROS NO ENCAJAN) ---
-    // Basado en una imagen de aprox 1789 x 2526 px
-    const CONFIG = {
-        // Coordenadas de inicio de la cuadrícula (Esquina superior izquierda del primer número B)
-        card1: { gridX: 65,  gridY: 395, serialX: 130, serialY: 200 }, // Arriba Izq
-        card2: { gridX: 960, gridY: 395, serialX: 1450, serialY: 200 }, // Arriba Der
-        card3: { gridX: 65,  gridY: 1655, serialX: 130, serialY: 1140 }, // Abajo Izq
-        card4: { gridX: 960, gridY: 1655, serialX: 1450, serialY: 1140 }, // Abajo Der
-        
-        // Espaciado entre celdas
-        cellWidth: 155,  // Distancia horizontal entre centros de números
-        cellHeight: 133, // Distancia vertical entre centros de números
-        
-        // Estilos de fuente
-        fontSizeNum: 80,
-        fontSizeSerial: 40,
-        fontFamily: "Arial",
-        colorNum: "#000000",
-        colorSerial: "#FFFFFF" // Color del texto del serial (blanco para que resalte en dorado)
+    const canvas = document.getElementById('mainCanvas');
+    const ctx = canvas.getContext('2d');
+    let baseImage = new Image();
+    let isImageLoaded = false;
+    let customFontLoaded = false;
+
+    // Cargar ajustes al iniciar
+    window.onload = () => {
+        const saved = localStorage.getItem('bingoSettingsPro');
+        if (saved) {
+            const data = JSON.parse(saved);
+            Object.keys(data).forEach(key => {
+                const el = document.getElementById(key);
+                if(el && el.type !== 'file') el.value = data[key];
+            });
+        }
     };
 
-    async function generateBingo() {
-        const fileInput = document.getElementById('imageInput');
-        const pageCount = parseInt(document.getElementById('pageCount').value);
-        const startSerial = parseInt(document.getElementById('startSerial').value);
-        const statusDiv = document.getElementById('status');
+    function saveSettings() {
+        const inputs = document.querySelectorAll('input:not([type="file"])');
+        const settings = {};
+        inputs.forEach(input => settings[input.id] = input.value);
+        localStorage.setItem('bingoSettingsPro', JSON.stringify(settings));
+    }
 
-        if (!fileInput.files[0]) {
-            alert("Por favor sube la imagen de la plantilla primero.");
-            return;
-        }
+    // Manejar subida de imagen
+    document.getElementById('imageInput').onchange = (e) => {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            baseImage.src = event.target.result;
+            baseImage.onload = () => {
+                canvas.width = baseImage.width;
+                canvas.height = baseImage.height;
+                isImageLoaded = true;
+                updatePreview();
+            };
+        };
+        reader.readAsDataURL(e.target.files[0]);
+    };
 
-        statusDiv.innerText = "Procesando... Por favor espera.";
+    // Manejar subida de FUENTE
+    document.getElementById('fontInput').onchange = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
 
-        const { jsPDF } = window.jspdf;
-        // Creamos el PDF con tamaño personalizado basado en la imagen (proporción)
-        // Usaremos unidades 'px' para facilitar el dibujo en canvas
-        // A4 estándar a 72dpi es aprox 595x842. Ajustaremos para que encaje.
+        const fontName = "CustomBingoFont";
+        const reader = new FileReader();
         
-        // Cargamos la imagen
-        const img = new Image();
-        img.src = URL.createObjectURL(fileInput.files[0]);
-        
-        img.onload = async function() {
-            const canvas = document.getElementById('bingoCanvas');
-            const ctx = canvas.getContext('2d');
+        reader.onload = async (event) => {
+            const fontData = event.target.result;
+            const myFont = new FontFace(fontName, fontData);
             
-            // Ajustar canvas al tamaño real de la imagen
-            canvas.width = img.width;
-            canvas.height = img.height;
-
-            const pdf = new jsPDF({
-                orientation: 'portrait',
-                unit: 'px',
-                format: [img.width, img.height] 
-            });
-
-            let currentSerial = startSerial;
-
-            for (let i = 0; i < pageCount; i++) {
-                // 1. Dibujar imagen limpia
-                ctx.drawImage(img, 0, 0);
-
-                // 2. Generar y dibujar los 4 cartones
-                drawCardOnCanvas(ctx, CONFIG.card1, currentSerial++);
-                drawCardOnCanvas(ctx, CONFIG.card2, currentSerial++);
-                drawCardOnCanvas(ctx, CONFIG.card3, currentSerial++);
-                drawCardOnCanvas(ctx, CONFIG.card4, currentSerial++);
-
-                // 3. Agregar al PDF
-                const imgData = canvas.toDataURL('image/jpeg', 0.85);
-                
-                if (i > 0) pdf.addPage([img.width, img.height]);
-                pdf.addImage(imgData, 'JPEG', 0, 0, img.width, img.height);
-                
-                statusDiv.innerText = `Generando página ${i + 1} de ${pageCount}...`;
-                
-                // Pequeña pausa para no congelar el navegador
-                await new Promise(r => setTimeout(r, 10)); 
+            try {
+                const loadedFont = await myFont.load();
+                document.fonts.add(loadedFont);
+                document.getElementById('fontFamily').value = fontName;
+                customFontLoaded = true;
+                updatePreview();
+                alert("Fuente cargada correctamente: " + file.name);
+            } catch (err) {
+                alert("Error al cargar la fuente. Intenta con otro archivo.");
             }
+        };
+        reader.readAsArrayBuffer(file);
+    };
 
-            statusDiv.innerText = "¡Listo! Descargando archivo...";
-            pdf.save("Cartones_Bingo_Majo.pdf");
-            statusDiv.innerText = "Proceso finalizado. Revisa tus descargas.";
+    function syncPositions() {
+        // Basado en el diseño de 4 cartones simétricos
+        alert("Se han calculado las posiciones automáticas para los 4 cartones basándose en el Cartón #001.");
+        updatePreview();
+    }
+
+    function updatePreview() {
+        if (!isImageLoaded) return;
+        saveSettings();
+        
+        ctx.drawImage(baseImage, 0, 0);
+        
+        const conf = getInputs();
+        
+        // Dibujamos 4 cartones de ejemplo (con números aleatorios para ver posición)
+        // Cartón 1 (Manual)
+        drawCard(ctx, conf.c1X, conf.c1Y, conf.s1X, conf.s1Y, 1, conf);
+        
+        // Cartón 2 (Derecha - Calculado)
+        drawCard(ctx, conf.c1X + 895, conf.c1Y, conf.s1X + 1320, conf.s1Y, 2, conf);
+        
+        // Cartón 3 (Abajo - Calculado)
+        drawCard(ctx, conf.c1X, conf.c1Y + 1260, conf.s1X, conf.s1Y + 940, 3, conf);
+        
+        // Cartón 4 (Abajo-Der - Calculado)
+        drawCard(ctx, conf.c1X + 895, conf.c1Y + 1260, conf.s1X + 1320, conf.s1Y + 940, 4, conf);
+    }
+
+    function getInputs() {
+        return {
+            font: document.getElementById('fontFamily').value,
+            colorN: document.getElementById('colorNum').value,
+            colorS: document.getElementById('colorSerial').value,
+            sizeN: parseInt(document.getElementById('sizeNum').value),
+            sizeS: parseInt(document.getElementById('sizeSerial').value),
+            cellW: parseInt(document.getElementById('cellW').value),
+            cellH: parseInt(document.getElementById('cellH').value),
+            c1X: parseInt(document.getElementById('c1X').value),
+            c1Y: parseInt(document.getElementById('c1Y').value),
+            s1X: parseInt(document.getElementById('s1X').value),
+            s1Y: parseInt(document.getElementById('s1Y').value)
         };
     }
 
-    function drawCardOnCanvas(ctx, cardConfig, serialNumber) {
-        // --- 1. DIBUJAR SERIAL ---
-        ctx.font = `bold ${CONFIG.fontSizeSerial}px ${CONFIG.fontFamily}`;
-        ctx.fillStyle = CONFIG.colorSerial;
-        ctx.textAlign = "left";
-        // Formatear serial a #001
-        const serialStr = "#" + serialNumber.toString().padStart(3, '0');
-        ctx.fillText(serialStr, cardConfig.serialX, cardConfig.serialY);
+    function drawCard(context, x, y, sx, sy, serial, conf) {
+        // Dibujar Serial
+        context.fillStyle = conf.colorS;
+        context.font = `bold ${conf.sizeS}px ${conf.font}`;
+        context.textAlign = "left";
+        context.fillText("#" + serial.toString().padStart(3, '0'), sx, sy);
 
-        // --- 2. GENERAR NÚMEROS ---
-        const matrix = generateBingoMatrix();
+        // Dibujar Números
+        context.fillStyle = conf.colorN;
+        context.font = `bold ${conf.sizeN}px ${conf.font}`;
+        context.textAlign = "center";
+        context.textBaseline = "middle";
 
-        // --- 3. DIBUJAR NÚMEROS EN LA REJILLA ---
-        ctx.font = `bold ${CONFIG.fontSizeNum}px ${CONFIG.fontFamily}`;
-        ctx.fillStyle = CONFIG.colorNum;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-
-        for (let col = 0; col < 5; col++) {
-            for (let row = 0; row < 5; row++) {
-                // Saltar el centro (2, 2)
-                if (col === 2 && row === 2) continue;
-
-                const num = matrix[col][row];
-                
-                // Calcular posición X e Y
-                const x = cardConfig.gridX + (col * CONFIG.cellWidth) + (CONFIG.cellWidth / 2);
-                const y = cardConfig.gridY + (row * CONFIG.cellHeight) + (CONFIG.cellHeight / 2);
-
-                ctx.fillText(num, x, y);
+        for (let c = 0; c < 5; c++) {
+            for (let r = 0; r < 5; r++) {
+                if (c === 2 && r === 2) continue; // Espacio libre
+                const posX = x + (c * conf.cellW) + (conf.cellW / 2);
+                const posY = y + (r * conf.cellH) + (conf.cellH / 2);
+                // Número aleatorio simulado para la vista previa
+                const mockNum = Math.floor(Math.random() * 15) + (c * 15) + 1;
+                context.fillText(mockNum, posX, posY);
             }
         }
     }
 
-    function generateBingoMatrix() {
-        // Rangos estándar: B(1-15), I(16-30), N(31-45), G(46-60), O(61-75)
-        const columns = [
-            getUniqueRandoms(1, 15, 5),  // B
-            getUniqueRandoms(16, 30, 5), // I
-            getUniqueRandoms(31, 45, 5), // N (El 3er número se ignorará al dibujar)
-            getUniqueRandoms(46, 60, 5), // G
-            getUniqueRandoms(61, 75, 5)  // O
-        ];
-        return columns;
+    async function downloadPDF() {
+        if (!isImageLoaded) return alert("Primero sube la imagen de fondo.");
+        
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({ orientation: 'portrait', unit: 'px', format: [baseImage.width, baseImage.height] });
+        const pages = parseInt(document.getElementById('pageCount').value);
+        const status = document.getElementById('status');
+        const conf = getInputs();
+
+        let currentSerial = 1;
+
+        for (let p = 0; p < pages; p++) {
+            status.innerText = `Generando página ${p+1}...`;
+            ctx.drawImage(baseImage, 0, 0);
+            
+            // Generar 4 cartones reales (no repetidos)
+            for(let i=0; i<4; i++) {
+                let ox = (i % 2 === 0) ? 0 : 895;
+                let oy = (i < 2) ? 0 : 1260;
+                let osx = (i % 2 === 0) ? 0 : 1320;
+                let osy = (i < 2) ? 0 : 940;
+                
+                // Lógica de Bingo Real 75
+                drawRealBingoCard(ctx, conf.c1X + ox, conf.c1Y + oy, conf.s1X + osx, conf.s1Y + osy, currentSerial++, conf);
+            }
+
+            const imgData = canvas.toDataURL('image/jpeg', 0.8);
+            if (p > 0) pdf.addPage([baseImage.width, baseImage.height]);
+            pdf.addImage(imgData, 'JPEG', 0, 0, baseImage.width, baseImage.height);
+            await new Promise(r => setTimeout(r, 50));
+        }
+
+        pdf.save("Bingo_Majo_Produccion.pdf");
+        status.innerText = "¡PDF Descargado!";
+    }
+
+    function drawRealBingoCard(context, x, y, sx, sy, serial, conf) {
+        context.fillStyle = conf.colorS;
+        context.font = `bold ${conf.sizeS}px ${conf.font}`;
+        context.textAlign = "left";
+        context.fillText("#" + serial.toString().padStart(3, '0'), sx, sy);
+
+        context.fillStyle = conf.colorN;
+        context.font = `bold ${conf.sizeN}px ${conf.font}`;
+        context.textAlign = "center";
+
+        for (let c = 0; c < 5; c++) {
+            let nums = getUniqueRandoms(c*15 + 1, c*15 + 15, 5);
+            for (let r = 0; r < 5; r++) {
+                if (c === 2 && r === 2) continue;
+                const posX = x + (c * conf.cellW) + (conf.cellW / 2);
+                const posY = y + (r * conf.cellH) + (conf.cellH / 2);
+                context.fillText(nums[r], posX, posY);
+            }
+        }
     }
 
     function getUniqueRandoms(min, max, count) {
-        let nums = new Set();
-        while(nums.size < count) {
-            nums.add(Math.floor(Math.random() * (max - min + 1)) + min);
+        let arr = [];
+        while(arr.length < count){
+            let r = Math.floor(Math.random() * (max - min + 1)) + min;
+            if(arr.indexOf(r) === -1) arr.push(r);
         }
-        return Array.from(nums);
+        return arr;
     }
 </script>
 
