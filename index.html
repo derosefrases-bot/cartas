@@ -2,81 +2,78 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Editor Maestro - Bingo Majo</title>
+    <title>Bingo Majo Pro - Corrector de Sincronización</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <style>
-        :root { --gold: #d4af37; --dark: #2c3e50; }
-        body { font-family: 'Segoe UI', sans-serif; margin: 0; display: flex; background: #eaeff2; height: 100vh; overflow: hidden; }
-        
-        /* Panel Lateral */
-        .sidebar { width: 350px; background: white; padding: 20px; box-shadow: 2px 0 10px rgba(0,0,0,0.1); overflow-y: auto; z-index: 10; }
-        h2 { color: var(--dark); border-bottom: 2px solid var(--gold); padding-bottom: 10px; }
-        .control-group { margin-bottom: 15px; padding: 10px; border: 1px solid #ddd; border-radius: 8px; }
-        label { display: block; font-size: 12px; font-weight: bold; margin-bottom: 5px; color: #555; }
-        input[type="number"], input[type="text"], select { width: 100%; padding: 5px; border: 1px solid #ccc; border-radius: 4px; }
-        .pos-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
-        
-        /* Área de Previsualización */
-        .preview-area { flex-grow: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; position: relative; }
-        canvas { max-width: 100%; max-height: 80vh; box-shadow: 0 0 20px rgba(0,0,0,0.3); background: #ccc; }
-        
-        .btn-main { background: var(--gold); color: white; border: none; padding: 12px; width: 100%; font-weight: bold; cursor: pointer; border-radius: 5px; margin-top: 10px; }
-        .btn-download { background: #27ae60; margin-top: 20px; }
+        :root { --gold: #d4af37; --dark: #2c3e50; --bg: #f4f7f6; }
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; display: flex; background: var(--bg); height: 100vh; overflow: hidden; }
+        .sidebar { width: 380px; background: white; padding: 20px; box-shadow: 2px 0 15px rgba(0,0,0,0.1); overflow-y: auto; z-index: 10; }
+        h2 { color: var(--dark); border-bottom: 3px solid var(--gold); padding-bottom: 10px; margin-top: 0; font-size: 20px; }
+        .section-title { font-size: 13px; font-weight: bold; color: var(--gold); text-transform: uppercase; margin: 15px 0 5px 0; border-top: 1px solid #eee; padding-top: 10px; }
+        .control-group { background: #fafafa; padding: 12px; border-radius: 8px; border: 1px solid #eaeaea; margin-bottom: 10px; }
+        label { display: block; font-size: 11px; font-weight: 700; margin-bottom: 4px; color: #666; }
+        input[type="number"], input[type="text"], input[type="file"] { width: 100%; padding: 6px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 13px; }
+        .pos-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .preview-area { flex-grow: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #333; overflow: auto; }
+        canvas { box-shadow: 0 0 30px rgba(0,0,0,0.5); background: white; max-width: 95%; max-height: 95%; }
+        .btn { border: none; padding: 12px; width: 100%; font-weight: bold; cursor: pointer; border-radius: 5px; transition: 0.3s; margin-top: 5px; }
+        .btn-sync { background: #5d6d7e; color: white; }
+        .btn-pdf { background: #27ae60; color: white; font-size: 16px; margin-top: 20px; }
+        #status { font-size: 12px; color: #e67e22; font-weight: bold; margin-top: 5px; text-align: center; }
     </style>
 </head>
 <body>
 
 <div class="sidebar">
-    <h2>Configuración</h2>
+    <h2>Configuración Bingo</h2>
     
     <div class="control-group">
-        <label>1. Plantilla Original</label>
+        <label>🖼️ 1. Plantilla (Imagen)</label>
         <input type="file" id="imageInput" accept="image/*">
     </div>
 
     <div class="control-group">
-        <label>Fuente y Colores</label>
-        <label>Nombre de Fuente:</label>
-        <input type="text" id="fontFamily" value="Arial" oninput="updatePreview()">
-        <label>Color Números:</label>
-        <input type="color" id="colorNum" value="#000000" oninput="updatePreview()">
-        <label>Color Seriales:</label>
-        <input type="color" id="colorSerial" value="#ffffff" oninput="updatePreview()">
-        <label>Tamaño Núm:</label>
-        <input type="number" id="sizeNum" value="80" oninput="updatePreview()">
+        <label>🔠 2. Fuente Personalizada</label>
+        <input type="file" id="fontInput" accept=".ttf, .otf">
+        <input type="text" id="fontFamily" value="Arial" oninput="updatePreview()" style="margin-top:5px">
     </div>
 
+    <div class="section-title">Estilo y Celdas</div>
     <div class="control-group">
-        <label>Ajuste de Celdas (Separación)</label>
-        <div class="pos-controls">
-            <div><label>Ancho (W):</label><input type="number" id="cellW" value="155" oninput="updatePreview()"></div>
-            <div><label>Alto (H):</label><input type="number" id="cellH" value="133" oninput="updatePreview()"></div>
+        <div class="pos-grid">
+            <div><label>Color Núm:</label><input type="color" id="colorNum" value="#000000" oninput="updatePreview()"></div>
+            <div><label>Tamaño Núm:</label><input type="number" id="sizeNum" value="85" oninput="updatePreview()"></div>
+            <div><label>Ancho Celda:</label><input type="number" id="cellW" value="160" oninput="updatePreview()"></div>
+            <div><label>Alto Celda:</label><input type="number" id="cellH" value="160" oninput="updatePreview()"></div>
         </div>
     </div>
 
+    <div class="section-title">Distancia entre Cartones</div>
     <div class="control-group">
-        <label>Posición Cartón #001 (Superior Izq)</label>
-        <div class="pos-controls">
-            <div><label>X (Núm):</label><input type="number" id="c1X" value="65" oninput="updatePreview()"></div>
-            <div><label>Y (Núm):</label><input type="number" id="c1Y" value="395" oninput="updatePreview()"></div>
-            <div><label>X (Serial):</label><input type="number" id="s1X" value="130" oninput="updatePreview()"></div>
-            <div><label>Y (Serial):</label><input type="number" id="s1Y" value="200" oninput="updatePreview()"></div>
+        <label>Si las cartas de abajo quedan mal, ajusta esto:</label>
+        <div class="pos-grid">
+            <div><label>Separación Horizontal (X):</label><input type="number" id="gapX" value="890" oninput="updatePreview()"></div>
+            <div><label>Separación Vertical (Y):</label><input type="number" id="gapY" value="1180" oninput="updatePreview()"></div>
         </div>
     </div>
 
-    <button class="btn-main" onclick="syncPositions()">Sincronizar posiciones auto</button>
-
+    <div class="section-title">Posición Inicial (Cartón #001)</div>
     <div class="control-group">
-        <label>Generación masiva</label>
-        <label>Páginas (4 cartones c/u):</label>
-        <input type="number" id="pageCount" value="1">
+        <div class="pos-grid">
+            <div><label>X Números:</label><input type="number" id="c1X" value="44" oninput="updatePreview()"></div>
+            <div><label>Y Números:</label><input type="number" id="c1Y" value="510" oninput="updatePreview()"></div>
+            <div><label>X Serial:</label><input type="number" id="s1X" value="135" oninput="updatePreview()"></div>
+            <div><label>Y Serial:</label><input type="number" id="s1Y" value="270" oninput="updatePreview()"></div>
+        </div>
     </div>
 
-    <button class="btn-main btn-download" onclick="downloadPDF()">DESCARGAR PDF</button>
+    <div class="section-title">Producción</div>
+    <input type="number" id="pageCount" value="1" min="1">
+    <button class="btn btn-pdf" onclick="downloadPDF()">GENERAR PDF FINAL</button>
+    <div id="status"></div>
 </div>
 
 <div class="preview-area">
-    <div id="msg">Sube una imagen para empezar</div>
     <canvas id="mainCanvas"></canvas>
 </div>
 
@@ -86,23 +83,16 @@
     let baseImage = new Image();
     let isImageLoaded = false;
 
-    // Cargar ajustes guardados
     window.onload = () => {
-        const saved = localStorage.getItem('bingoSettings');
+        const saved = localStorage.getItem('bingoSettingsV3');
         if (saved) {
             const data = JSON.parse(saved);
             Object.keys(data).forEach(key => {
-                if(document.getElementById(key)) document.getElementById(key).value = data[key];
+                const el = document.getElementById(key);
+                if(el && el.type !== 'file') el.value = data[key];
             });
         }
     };
-
-    function saveSettings() {
-        const inputs = document.querySelectorAll('input:not([type="file"])');
-        const settings = {};
-        inputs.forEach(input => settings[input.id] = input.value);
-        localStorage.setItem('bingoSettings', JSON.stringify(settings));
-    }
 
     document.getElementById('imageInput').onchange = (e) => {
         const reader = new FileReader();
@@ -112,94 +102,117 @@
                 canvas.width = baseImage.width;
                 canvas.height = baseImage.height;
                 isImageLoaded = true;
-                document.getElementById('msg').style.display = 'none';
                 updatePreview();
             };
         };
         reader.readAsDataURL(e.target.files[0]);
     };
 
-    function syncPositions() {
-        // Lógica simple para mover los otros 3 cartones proporcionalmente
-        const x1 = parseInt(document.getElementById('c1X').value);
-        const y1 = parseInt(document.getElementById('c1Y').value);
-        const sX1 = parseInt(document.getElementById('s1X').value);
-        const sY1 = parseInt(document.getElementById('s1Y').value);
+    document.getElementById('fontInput').onchange = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const fontName = "CustomFont";
+        const reader = new FileReader();
+        reader.onload = async (event) => {
+            const myFont = new FontFace(fontName, event.target.result);
+            await myFont.load();
+            document.fonts.add(myFont);
+            document.getElementById('fontFamily').value = fontName;
+            updatePreview();
+        };
+        reader.readAsArrayBuffer(file);
+    };
 
-        // Estas son distancias estimadas entre cartones
-        document.getElementById('c2X').value = x1 + 895; // Derecha
-        document.getElementById('c3Y').value = y1 + 1260; // Abajo
-        updatePreview();
+    function getInputs() {
+        return {
+            font: document.getElementById('fontFamily').value,
+            colorN: document.getElementById('colorNum').value,
+            sizeN: parseInt(document.getElementById('sizeNum').value),
+            cellW: parseInt(document.getElementById('cellW').value),
+            cellH: parseInt(document.getElementById('cellH').value),
+            gapX: parseInt(document.getElementById('gapX').value),
+            gapY: parseInt(document.getElementById('gapY').value),
+            c1X: parseInt(document.getElementById('c1X').value),
+            c1Y: parseInt(document.getElementById('c1Y').value),
+            s1X: parseInt(document.getElementById('s1X').value),
+            s1Y: parseInt(document.getElementById('s1Y').value)
+        };
     }
 
     function updatePreview() {
         if (!isImageLoaded) return;
-        saveSettings();
-        
-        // Dibujar base
+        localStorage.setItem('bingoSettingsV3', JSON.stringify(getInputs()));
         ctx.drawImage(baseImage, 0, 0);
+        const conf = getInputs();
         
-        // Dibujar ejemplo en el primer cartón para ver cambios
-        const config = {
-            gridX: parseInt(document.getElementById('c1X').value),
-            gridY: parseInt(document.getElementById('c1Y').value),
-            serialX: parseInt(document.getElementById('s1X').value),
-            serialY: parseInt(document.getElementById('s1Y').value),
-            cellW: parseInt(document.getElementById('cellW').value),
-            cellH: parseInt(document.getElementById('cellH').value),
-            colorN: document.getElementById('colorNum').value,
-            colorS: document.getElementById('colorSerial').value,
-            font: document.getElementById('fontFamily').value,
-            size: parseInt(document.getElementById('sizeNum').value)
-        };
-
-        drawSingleCard(ctx, config, 1);
-        
-        // Dibujar los otros 3 (estimados para preview)
-        drawSingleCard(ctx, {...config, gridX: config.gridX + 895, serialX: config.serialX + 1320}, 2);
-        drawSingleCard(ctx, {...config, gridY: config.gridY + 1260, serialY: config.serialY + 940}, 3);
-        drawSingleCard(ctx, {...config, gridX: config.gridX + 895, gridY: config.gridY + 1260, serialX: config.serialX + 1320, serialY: config.serialY + 940}, 4);
+        // Dibujamos los 4 con las nuevas separaciones
+        drawCard(ctx, conf.c1X, conf.c1Y, conf.s1X, conf.s1Y, 1, conf); // Arriba Izq
+        drawCard(ctx, conf.c1X + conf.gapX, conf.c1Y, conf.s1X + conf.gapX, conf.s1Y, 2, conf); // Arriba Der
+        drawCard(ctx, conf.c1X, conf.c1Y + conf.gapY, conf.s1X, conf.s1Y + conf.gapY, 3, conf); // Abajo Izq
+        drawCard(ctx, conf.c1X + conf.gapX, conf.c1Y + conf.gapY, conf.s1X + conf.gapX, conf.s1Y + conf.gapY, 4, conf); // Abajo Der
     }
 
-    function drawSingleCard(targetCtx, conf, num) {
-        // Serial
-        targetCtx.fillStyle = conf.colorS;
-        targetCtx.font = `bold ${Math.floor(conf.size/2)}px ${conf.font}`;
-        targetCtx.fillText("#" + num.toString().padStart(3, '0'), conf.serialX, conf.serialY);
+    function drawCard(context, x, y, sx, sy, serial, conf) {
+        context.fillStyle = "#ffffff";
+        context.font = `bold 40px ${conf.font}`;
+        context.textAlign = "left";
+        context.fillText("#" + serial.toString().padStart(3, '0'), sx, sy);
 
-        // Números
-        targetCtx.fillStyle = conf.colorN;
-        targetCtx.font = `bold ${conf.size}px ${conf.font}`;
-        targetCtx.textAlign = "center";
-        
-        for (let col = 0; col < 5; col++) {
-            for (let row = 0; row < 5; row++) {
-                if (col === 2 && row === 2) continue;
-                const x = conf.gridX + (col * conf.cellW) + (conf.cellW / 2);
-                const y = conf.gridY + (row * conf.cellH) + (conf.cellH / 2);
-                targetCtx.fillText(Math.floor(Math.random() * 15) + (col * 15) + 1, x, y);
+        context.fillStyle = conf.colorN;
+        context.font = `bold ${conf.sizeN}px ${conf.font}`;
+        context.textAlign = "center";
+        context.textBaseline = "middle";
+
+        for (let c = 0; c < 5; c++) {
+            for (let r = 0; r < 5; r++) {
+                if (c === 2 && r === 2) continue;
+                const posX = x + (c * conf.cellW) + (conf.cellW / 2);
+                const posY = y + (r * conf.cellH) + (conf.cellH / 2);
+                context.fillText(Math.floor(Math.random() * 15) + (c * 15) + 1, posX, posY);
             }
         }
     }
 
     async function downloadPDF() {
-        if (!isImageLoaded) return alert("Sube la imagen");
         const { jsPDF } = window.jspdf;
         const pdf = new jsPDF({ orientation: 'portrait', unit: 'px', format: [baseImage.width, baseImage.height] });
         const pages = parseInt(document.getElementById('pageCount').value);
-        
+        const conf = getInputs();
+        let currentSerial = 1;
+
         for (let p = 0; p < pages; p++) {
-            updatePreview(); // Genera números nuevos
-            const imgData = canvas.toDataURL('image/jpeg', 0.9);
+            ctx.drawImage(baseImage, 0, 0);
+            for(let i=0; i<4; i++) {
+                let ox = (i % 2 === 0) ? 0 : conf.gapX;
+                let oy = (i < 2) ? 0 : conf.gapY;
+                drawRealBingoCard(ctx, conf.c1X + ox, conf.c1Y + oy, conf.s1X + ox, conf.s1Y + oy, currentSerial++, conf);
+            }
+            const imgData = canvas.toDataURL('image/jpeg', 0.8);
             if (p > 0) pdf.addPage([baseImage.width, baseImage.height]);
             pdf.addImage(imgData, 'JPEG', 0, 0, baseImage.width, baseImage.height);
         }
-        pdf.save("Bingo_Majo_Final.pdf");
+        pdf.save("Bingo_Corregido.pdf");
     }
 
-    // Agregamos campos ocultos para los otros cartones en el JS para que el cálculo sea más limpio
-    // En una versión real, podrías añadir inputs para C2, C3 y C4 también.
+    function drawRealBingoCard(context, x, y, sx, sy, serial, conf) {
+        context.fillStyle = "#ffffff";
+        context.font = `bold 40px ${conf.font}`;
+        context.textAlign = "left";
+        context.fillText("#" + serial.toString().padStart(3, '0'), sx, sy);
+        context.fillStyle = conf.colorN;
+        context.font = `bold ${conf.sizeN}px ${conf.font}`;
+        context.textAlign = "center";
+        context.textBaseline = "middle";
+        for (let c = 0; c < 5; c++) {
+            let nums = Array.from({length: 15}, (_, i) => i + (c*15) + 1).sort(() => Math.random() - 0.5).slice(0, 5);
+            for (let r = 0; r < 5; r++) {
+                if (c === 2 && r === 2) continue;
+                const posX = x + (c * conf.cellW) + (conf.cellW / 2);
+                const posY = y + (r * conf.cellH) + (conf.cellH / 2);
+                context.fillText(nums[r], posX, posY);
+            }
+        }
+    }
 </script>
-
 </body>
 </html>
